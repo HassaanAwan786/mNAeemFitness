@@ -37,7 +37,7 @@ Workout logging and analytics · Evidence-based nutrition calculator · LLM-powe
 11. [Getting Started](#11-getting-started)
 12. [Design Decisions and Trade-offs](#12-design-decisions-and-trade-offs)
 13. [Limitations and Future Work](#13-limitations-and-future-work)
-14. [Authors](#14-authors)
+14. [Author](#14-author)
 
 ---
 
@@ -89,14 +89,15 @@ The project explores three engineering questions:
 The application is a **monolithic full-stack TypeScript app**: one Express process serves both the React single-page app and a small REST API. In development, Vite runs *inside* Express as middleware. In production, Express serves the pre-built `dist/` bundle.
 
 ```mermaid
+%%{init: {"flowchart": {"curve": "basis"}}}%%
 flowchart LR
-    subgraph Client["Browser (React 19 SPA)"]
+    subgraph Client["🖥️ Browser (React 19 SPA)"]
         UI["UI components<br/>(Dashboard, Nutrition, Chat,<br/>Calendar, Plans, Alerts)"]
         LS[("localStorage<br/>workouts · bookings ·<br/>chat · alerts")]
         UI <--> LS
     end
 
-    subgraph Server["Node.js / Express server (server.ts)"]
+    subgraph Server["⚙️ Node.js / Express server (server.ts)"]
         API["REST API<br/>/api/*"]
         PROXY["LLM proxy<br/>+ persona prompt"]
         FB["Keyword-based<br/>fallback engine"]
@@ -105,7 +106,7 @@ flowchart LR
         PROXY -. on failure / no key .-> FB
     end
 
-    subgraph External["External service"]
+    subgraph External["☁️ External service"]
         GROQ["Groq Cloud<br/>LLM inference API"]
     end
 
@@ -113,6 +114,28 @@ flowchart LR
     UI -- "fetch() JSON" --> API
     PROXY -- "HTTPS + Bearer key<br/>(server side only)" --> GROQ
     ENV[".env<br/>GROQ_API_KEY"] -.-> PROXY
+
+    classDef ui fill:#3B82F6,stroke:#1D4ED8,color:#FFFFFF,stroke-width:2px
+    classDef store fill:#10B981,stroke:#047857,color:#FFFFFF,stroke-width:2px
+    classDef api fill:#F59E0B,stroke:#B45309,color:#1F2937,stroke-width:2px
+    classDef proxy fill:#8B5CF6,stroke:#6D28D9,color:#FFFFFF,stroke-width:2px
+    classDef fallback fill:#EF4444,stroke:#B91C1C,color:#FFFFFF,stroke-width:2px
+    classDef static fill:#06B6D4,stroke:#0E7490,color:#FFFFFF,stroke-width:2px
+    classDef ext fill:#EC4899,stroke:#BE185D,color:#FFFFFF,stroke-width:2px
+    classDef env fill:#6B7280,stroke:#374151,color:#FFFFFF,stroke-width:2px
+
+    class UI ui
+    class LS store
+    class API api
+    class PROXY proxy
+    class FB fallback
+    class STATIC static
+    class GROQ ext
+    class ENV env
+
+    style Client fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#1E3A8A
+    style Server fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#78350F
+    style External fill:#FDF2F8,stroke:#EC4899,stroke-width:2px,color:#831843
 ```
 
 **Why this shape?**
@@ -125,12 +148,26 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    START(["npm run dev / npm start"]) --> MODE{NODE_ENV}
+    START(["▶ npm run dev / npm start"]) --> MODE{NODE_ENV}
     MODE -- "development" --> DEV["tsx server.ts<br/>Vite in middleware mode<br/>(on-demand TS/JSX compilation)"]
     MODE -- "production" --> BUILD["vite build → dist/<br/>esbuild server.ts → dist/server.cjs"]
     BUILD --> PROD["Express serves dist/ statically<br/>+ SPA fallback (GET * → index.html)"]
     DEV --> PORT["Bind to port 3000<br/>(auto-retries 3001…3009 if busy)"]
     PROD --> PORT
+
+    classDef start fill:#8B5CF6,stroke:#6D28D9,color:#FFFFFF,stroke-width:2px
+    classDef decision fill:#FACC15,stroke:#A16207,color:#1F2937,stroke-width:2px
+    classDef dev fill:#3B82F6,stroke:#1D4ED8,color:#FFFFFF,stroke-width:2px
+    classDef build fill:#F97316,stroke:#C2410C,color:#FFFFFF,stroke-width:2px
+    classDef prod fill:#10B981,stroke:#047857,color:#FFFFFF,stroke-width:2px
+    classDef port fill:#14B8A6,stroke:#0F766E,color:#FFFFFF,stroke-width:2px
+
+    class START start
+    class MODE decision
+    class DEV dev
+    class BUILD build
+    class PROD prod
+    class PORT port
 ```
 
 ---
@@ -155,15 +192,39 @@ flowchart TB
     SHELL --> TABS{"activeTab"}
     SHELL --> PLANS["MembershipPlans"]
 
-    TABS -->|workout| WD["WorkoutDashboard"]
-    TABS -->|nutrition| NC["NutritionCalculator"]
-    TABS -->|chat| TC["TrainerChat"]
-    TABS -->|calendar| GC["GymCalendar"]
+    TABS -->|workout| WD["🏋️ WorkoutDashboard"]
+    TABS -->|nutrition| NC["🥗 NutritionCalculator"]
+    TABS -->|chat| TC["💬 TrainerChat"]
+    TABS -->|calendar| GC["📅 GymCalendar"]
 
     WD -. "onNotification()" .-> APP
     TC -. "onNotification()" .-> APP
     GC -. "onNotification()" .-> APP
     PLANS -. "onNotification()" .-> APP
+
+    classDef entry fill:#6B7280,stroke:#374151,color:#FFFFFF,stroke-width:2px
+    classDef root fill:#F59E0B,stroke:#B45309,color:#1F2937,stroke-width:3px
+    classDef gate fill:#8B5CF6,stroke:#6D28D9,color:#FFFFFF,stroke-width:2px
+    classDef shell fill:#3B82F6,stroke:#1D4ED8,color:#FFFFFF,stroke-width:2px
+    classDef layout fill:#06B6D4,stroke:#0E7490,color:#FFFFFF,stroke-width:2px
+    classDef decision fill:#FACC15,stroke:#A16207,color:#1F2937,stroke-width:2px
+    classDef workout fill:#EF4444,stroke:#B91C1C,color:#FFFFFF,stroke-width:2px
+    classDef nutrition fill:#10B981,stroke:#047857,color:#FFFFFF,stroke-width:2px
+    classDef chat fill:#EC4899,stroke:#BE185D,color:#FFFFFF,stroke-width:2px
+    classDef calendar fill:#6366F1,stroke:#4338CA,color:#FFFFFF,stroke-width:2px
+    classDef plans fill:#F97316,stroke:#C2410C,color:#FFFFFF,stroke-width:2px
+
+    class MAIN entry
+    class APP root
+    class GATE gate
+    class SHELL shell
+    class HDR,TOAST,HERO,POSE layout
+    class TABS decision
+    class WD workout
+    class NC nutrition
+    class TC chat
+    class GC calendar
+    class PLANS plans
 ```
 
 **Patterns used**
@@ -180,6 +241,7 @@ flowchart TB
 The coach is built with **persona-based prompt engineering**. A system instruction tells the model to act as "mNaeem", an energetic professional bodybuilding coach. It must answer the user's question directly, cover workouts, nutrition, exercise form and memberships, and keep replies under 200 words. Generation runs with `temperature = 0.7` and `max_tokens = 500`.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"actorBkg": "#3B82F6", "actorBorder": "#1D4ED8", "actorTextColor": "#FFFFFF", "actorLineColor": "#94A3B8", "signalColor": "#64748B", "signalTextColor": "#334155", "labelBoxBkgColor": "#F59E0B", "labelBoxBorderColor": "#B45309", "labelTextColor": "#1F2937", "loopTextColor": "#1F2937", "noteBkgColor": "#FEF3C7", "activationBkgColor": "#DBEAFE", "sequenceNumberColor": "#FFFFFF"}}}%%
 sequenceDiagram
     autonumber
     actor U as User
@@ -189,32 +251,49 @@ sequenceDiagram
     participant G as Groq LLM API
     participant FB as Fallback engine
 
-    TC->>API: GET /api/free-chat/status
-    API-->>TC: { provider: "Groq" | "Fallback" }
+    rect rgba(59, 130, 246, 0.15)
+        Note over TC,API: Startup: check which provider is active
+        TC->>API: GET /api/free-chat/status
+        API-->>TC: { provider: "Groq" | "Fallback" }
+    end
 
-    U->>TC: Types a question
-    TC->>LS: Save user message
-    TC->>API: POST /api/free-chat { message }
+    rect rgba(139, 92, 246, 0.15)
+        Note over U,API: User sends a message
+        U->>TC: Types a question
+        TC->>LS: Save user message
+        TC->>API: POST /api/free-chat { message }
+    end
 
     alt API key configured
-        API->>G: POST /chat/completions<br/>(system persona + user message)
+        rect rgba(16, 185, 129, 0.18)
+            API->>G: POST /chat/completions<br/>(system persona + user message)
+        end
         alt Success
-            G-->>API: Completion text
-            API-->>TC: { text, provider: "Groq" }
+            rect rgba(16, 185, 129, 0.18)
+                G-->>API: Completion text
+                API-->>TC: { text, provider: "Groq" }
+            end
         else Network / API error
+            rect rgba(239, 68, 68, 0.15)
+                API->>FB: Keyword match on message
+                FB-->>API: Canned coaching reply
+                API-->>TC: { text, provider: "Fallback" }
+            end
+        end
+    else No API key
+        rect rgba(249, 115, 22, 0.15)
             API->>FB: Keyword match on message
             FB-->>API: Canned coaching reply
             API-->>TC: { text, provider: "Fallback" }
         end
-    else No API key
-        API->>FB: Keyword match on message
-        FB-->>API: Canned coaching reply
-        API-->>TC: { text, provider: "Fallback" }
     end
 
-    TC->>TC: Sanitize reply (remove label prefixes)
-    TC->>LS: Save coach message
-    TC->>U: Show reply + raise notification
+    rect rgba(236, 72, 153, 0.15)
+        Note over U,TC: Show the reply
+        TC->>TC: Sanitize reply (remove label prefixes)
+        TC->>LS: Save coach message
+        TC->>U: Show reply + raise notification
+    end
 ```
 
 **Fallback engine.** If the LLM is unavailable, the server looks for keywords in the message — `plateau`, `macro`, `motivation`, `membership`, `diet`, `workout`, `cardio`, `sleep`, `supplement` — and returns a matching reply written by hand. If no keyword matches, it returns a general motivational reply. This keeps the feature usable offline, at no cost, and in demos.
@@ -273,6 +352,13 @@ classDiagram
         +GoalType goal
         +ActivityLevel activity
     }
+
+    style WorkoutLog fill:#FEE2E2,stroke:#EF4444,stroke-width:2px,color:#7F1D1D
+    style Booking fill:#E0E7FF,stroke:#6366F1,stroke-width:2px,color:#312E81
+    style ChatMessage fill:#FCE7F3,stroke:#EC4899,stroke-width:2px,color:#831843
+    style NotificationItem fill:#FEF3C7,stroke:#F59E0B,stroke-width:2px,color:#78350F
+    style SubscriptionPlan fill:#FFEDD5,stroke:#F97316,stroke-width:2px,color:#7C2D12
+    style MacroGoals fill:#D1FAE5,stroke:#10B981,stroke-width:2px,color:#064E3B
 ```
 
 | `localStorage` key | Contents | Owner component |
@@ -440,10 +526,10 @@ The points below describe the code in this repository only. They are not a descr
 
 ## 14. Author
 
-**Waqar Ahmed** — Software Engineer
+**Muhammad Hassaan** — Software Engineer<br/>
 Design, full-stack development and AI integration
 
-[GitHub](https://github.com/ProgramTechBro) · [LinkedIn](https://linkedin.com/in/waqarahmed-swe) · waqarahmedappdev@gmail.com
+[GitHub](https://github.com/HassaanAwan786) · [LinkedIn](https://www.linkedin.com/in/hassaan712/) · hassaanawan777@gmail.com
 
 **Client:** mNaeem Fitness. The brand name and imagery belong to the client and are shown here with their permission, for portfolio purposes only.
 
